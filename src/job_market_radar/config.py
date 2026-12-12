@@ -16,8 +16,8 @@ QUERIES = [
 ]
 
 RESULTS_PER_PAGE = 50          # Adzuna maximum
-MAX_PAGES = 30     
-MAX_PAGES_BY_COUNTRY = {"us": 10}    # US: few real salaries, so spend less budget there            # per (country, query), caps huge markets like the US
+DEFAULT_MAX_PAGES = 30         # per (country, query)
+MAX_PAGES_BY_COUNTRY = {"us": 10}    # US: few real salaries, so spend less budget there
 DAILY_BUDGET = int(os.getenv("ADZUNA_DAILY_BUDGET", "200"))   # max API calls per run
 SLEEP_SECONDS = 1.5            # pause between calls (rate-limit politeness)
 
