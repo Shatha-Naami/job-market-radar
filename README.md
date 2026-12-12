@@ -24,3 +24,9 @@ Predicting the **salary band** and **seniority level** of ML/AI job postings in 
 - Duplicate postings across job boards; mixed currencies and pay periods (hourly / monthly / yearly).
 
 **Ethics.** Public job-posting data only, no personal data, API terms respected.
+
+## Findings (API exploration)
+- Descriptions are truncated to ~500 characters → we use title + snippet (documented limitation).
+- Many salaries are **estimated by Adzuna** (`salary_is_predicted = 1`, decimal values, min == max) → excluded from labels.
+- Real salary share (first 50 "machine learning engineer" results): US 6%, GB 26%, DE 12%, NL 18%, FR 32% → strong **selection bias**.
+- Decision: seniority = primary task (all postings); salary band = secondary task (real salaries only, mainly US/UK); add Austria (salary disclosure required by law).
