@@ -8,6 +8,7 @@ from sklearn.model_selection import train_test_split
 
 from .clean import CLEAN_PATH
 from .config import PROJECT_ROOT
+from .seniority import seniority_from_title
 
 DATASET_PATH = PROJECT_ROOT / "data" / "dataset.parquet"
 
@@ -20,6 +21,16 @@ SEED = 42
 def add_market(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df["market"] = df["country"].map(MARKET_BY_COUNTRY)
+    return df
+
+
+def add_seniority(df: pd.DataFrame) -> pd.DataFrame:
+    """Seniority from the title. Unmarked or ambiguous titles default to 'mid' (documented
+    assumption); seniority_explicit tells us which labels came from an actual title word."""
+    df = df.copy()
+    explicit = df["title"].map(seniority_from_title)
+    df["seniority_explicit"] = explicit.notna()
+    df["seniority"] = explicit.fillna("mid")
     return df
 
 
@@ -60,7 +71,7 @@ def apply_bands(df: pd.DataFrame, thresholds: dict[str, tuple[float, float]]) ->
 
 
 def build_dataset(clean: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    df = assign_split(add_market(clean))
+    df = assign_split(add_seniority(add_market(clean)))
     thresholds = fit_band_thresholds(df[df["split"] == "train"])
     return apply_bands(df, thresholds), thresholds
 
@@ -77,6 +88,8 @@ def main() -> None:
     print(df["split"].value_counts().to_string())
     print("\nSalary bands per market and split:")
     print(pd.crosstab([df["market"], df["salary_band"]], df["split"]).to_string())
+    print("\nSeniority per market (explicit = a seniority word was in the title):")
+    print(pd.crosstab([df["seniority"], df["seniority_explicit"]], df["market"], margins=True).to_string())
     print(f"\nsaved → {DATASET_PATH}")
 
 

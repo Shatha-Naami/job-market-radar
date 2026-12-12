@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
-
-from job_market_radar.dataset import add_market, apply_bands, assign_split, fit_band_thresholds
+from job_market_radar.dataset import (add_market, add_seniority, apply_bands, assign_split,
+                                      fit_band_thresholds)
 
 
 def make_dataset(n: int = 300, seed: int = 0) -> pd.DataFrame:
@@ -42,3 +42,9 @@ def test_bands_follow_the_thresholds():
     out = apply_bands(df, {"US": (80_000, 120_000)})
     assert out["salary_band"].tolist()[:3] == ["low", "mid", "high"]
     assert pd.isna(out["salary_band"].iloc[3])
+
+
+def test_unmarked_titles_default_to_mid_and_are_flagged():
+    df = add_seniority(pd.DataFrame({"title": ["Senior AI Engineer", "Data Scientist", "ML Engineer I"]}))
+    assert df["seniority"].tolist() == ["senior", "mid", "junior"]
+    assert df["seniority_explicit"].tolist() == [True, False, True]    
