@@ -1,0 +1,129 @@
+{
+  "seniority": {
+    "n": 1082,
+    "macro_f1": 0.571,
+    "per_class": {
+      "junior": {
+        "precision": 0.457,
+        "recall": 0.56,
+        "f1-score": 0.503,
+        "support": 75.0
+      },
+      "mid": {
+        "precision": 0.671,
+        "recall": 0.65,
+        "f1-score": 0.66,
+        "support": 603.0
+      },
+      "senior": {
+        "precision": 0.549,
+        "recall": 0.552,
+        "f1-score": 0.551,
+        "support": 404.0
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "junior",
+        "mid",
+        "senior"
+      ],
+      "matrix": [
+        [
+          42,
+          23,
+          10
+        ],
+        [
+          38,
+          392,
+          173
+        ],
+        [
+          12,
+          169,
+          223
+        ]
+      ]
+    },
+    "per_market_macro_f1": {
+      "EU": {
+        "n": 461,
+        "macro_f1": 0.541
+      },
+      "GB": {
+        "n": 313,
+        "macro_f1": 0.568
+      },
+      "US": {
+        "n": 308,
+        "macro_f1": 0.496
+      }
+    },
+    "far_error_rate": 0.02,
+    "explicit_junior_vs_senior_macro_f1": 0.676
+  },
+  "salary": {
+    "n": 204,
+    "macro_f1": 0.52,
+    "per_class": {
+      "low": {
+        "precision": 0.689,
+        "recall": 0.63,
+        "f1-score": 0.658,
+        "support": 81.0
+      },
+      "mid": {
+        "precision": 0.303,
+        "recall": 0.392,
+        "f1-score": 0.342,
+        "support": 51.0
+      },
+      "high": {
+        "precision": 0.594,
+        "recall": 0.528,
+        "f1-score": 0.559,
+        "support": 72.0
+      }
+    },
+    "confusion_matrix": {
+      "labels": [
+        "low",
+        "mid",
+        "high"
+      ],
+      "matrix": [
+        [
+          51,
+          19,
+          11
+        ],
+        [
+          16,
+          20,
+          15
+        ],
+        [
+          7,
+          27,
+          38
+        ]
+      ]
+    },
+    "per_market_macro_f1": {
+      "EU": {
+        "n": 89,
+        "macro_f1": 0.556
+      },
+      "GB": {
+        "n": 70,
+        "macro_f1": 0.569
+      },
+      "US": {
+        "n": 45,
+        "macro_f1": 0.326
+      }
+    },
+    "far_error_rate": 0.088
+  }
+}
