@@ -4,7 +4,7 @@ Model choices come from company-grouped 5-fold CV (notebooks 07-09):
 logistic regression (alpha = 0.3) tied with tree ensembles on seniority and beat them on salary.
 """
 import json
-
+import mlflow
 import joblib
 import pandas as pd
 from sklearn.linear_model import LogisticRegression
@@ -14,6 +14,7 @@ from sklearn.pipeline import Pipeline, make_pipeline
 from .config import PROJECT_ROOT
 from .dataset import DATASET_PATH
 from .features import build_preprocessor, prepare_features
+from . import tracking
 
 MODELS_DIR = PROJECT_ROOT / "models"
 REPORTS_DIR = PROJECT_ROOT / "reports"
@@ -26,12 +27,12 @@ TASKS = {
                "features": {"keep_seniority_words": True, "add_location": True}},
 }
 ALPHA = 0.3
+EXPERIMENT = "final-models"
 
 
-def make_model() -> Pipeline:
+def make_model(alpha: float = ALPHA) -> Pipeline:
     return make_pipeline(build_preprocessor(),
-                         LogisticRegression(alpha=ALPHA, class_weight="balanced", max_iter=2000))
-
+                         LogisticRegression(alpha=alpha, class_weight="balanced", max_iter=2000))
 
 def task_data(raw: pd.DataFrame, task: str) -> pd.DataFrame:
     spec = TASKS[task]
@@ -82,14 +83,33 @@ def train_and_evaluate(raw: pd.DataFrame, task: str) -> tuple[Pipeline, dict]:
     return model, metrics
 
 
+def log_final_run(task: str, metrics: dict, model_path) -> None:
+    """One MLflow run per final model: what we trained, how it scored on test, and the file itself."""
+    with mlflow.start_run(run_name=f"final-{task}"):
+        mlflow.log_params({"task": task, "model": "logreg", "alpha": ALPHA,
+                           "fit_on": "train+cv", "evaluated_on": "test (unseen companies)",
+                           **TASKS[task]["features"]})
+        mlflow.log_metrics({"test_macro_f1": metrics["macro_f1"],
+                            "test_far_error_rate": metrics["far_error_rate"]})
+        for market, m in metrics["per_market_macro_f1"].items():
+            mlflow.log_metric(f"test_macro_f1_{market}", m["macro_f1"])
+        if "explicit_junior_vs_senior_macro_f1" in metrics:
+            mlflow.log_metric("test_explicit_junior_vs_senior_f1", metrics["explicit_junior_vs_senior_macro_f1"])
+        mlflow.log_dict(metrics, "test_metrics.json")
+        mlflow.log_artifact(str(model_path))
+
+
 def main() -> None:
+    tracking.setup(EXPERIMENT)
     raw = pd.read_parquet(DATASET_PATH)
     MODELS_DIR.mkdir(exist_ok=True)
     REPORTS_DIR.mkdir(exist_ok=True)
     all_metrics = {}
     for task in TASKS:
         model, metrics = train_and_evaluate(raw, task)
-        joblib.dump(model, MODELS_DIR / f"{task}_logreg.joblib")
+        model_path = MODELS_DIR / f"{task}_logreg.joblib"
+        joblib.dump(model, model_path)
+        log_final_run(task, metrics, model_path)
         all_metrics[task] = metrics
         print(f"\n=== {task} (test = unseen companies, n={metrics['n']}) ===")
         print(f"macro-F1: {metrics['macro_f1']}   far-error rate: {metrics['far_error_rate']}")
