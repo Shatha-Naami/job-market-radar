@@ -10,6 +10,7 @@ def make_dataset(n: int = 300, seed: int = 0) -> pd.DataFrame:
     salaries[rng.random(n) < 0.5] = np.nan            # half the postings have no salary
     return pd.DataFrame({
         "country": rng.choice(["us", "gb", "de", "fr"], n),
+        "company": [f"company_{i}" for i in rng.integers(0, 60, n)],
         "salary_annual": salaries,
     })
 
@@ -23,9 +24,9 @@ def test_split_is_60_20_20_and_reproducible():
     df = add_market(make_dataset())
     a, b = assign_split(df), assign_split(df)
     shares = a["split"].value_counts(normalize=True)
-    assert abs(shares["train"] - 0.6) < 0.02
-    assert abs(shares["cv"] - 0.2) < 0.02
-    assert abs(shares["test"] - 0.2) < 0.02
+    assert abs(shares["train"] - 0.6) < 0.05
+    assert abs(shares["cv"] - 0.2) < 0.05
+    assert abs(shares["test"] - 0.2) < 0.05
     assert (a["split"] == b["split"]).all()           # same seed → same split
 
 
@@ -48,3 +49,8 @@ def test_unmarked_titles_default_to_mid_and_are_flagged():
     df = add_seniority(pd.DataFrame({"title": ["Senior AI Engineer", "Data Scientist", "ML Engineer I"]}))
     assert df["seniority"].tolist() == ["senior", "mid", "junior"]
     assert df["seniority_explicit"].tolist() == [True, False, True]    
+
+
+def test_each_company_is_in_exactly_one_split():
+    df = assign_split(add_market(make_dataset()))
+    assert (df.groupby("company")["split"].nunique() == 1).all()    

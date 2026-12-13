@@ -24,6 +24,12 @@ _GENDER_TAG_RE = re.compile(
     flags=re.IGNORECASE,
 )
 
+# First words of company names that are too generic to strip from the whole text
+_GENERIC_FIRST_WORDS = {
+    "the", "data", "digital", "global", "group", "tech", "technology", "solutions", "consulting",
+    "bank", "health", "energy", "capital", "software", "systems", "services", "smart", "applied",
+}
+
 TEXT_COLUMN = "text"
 CATEGORICAL_COLUMNS = ["country", "contract_type", "contract_time"]
 
@@ -35,14 +41,28 @@ def clean_text(text: str | None) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def prepare_features(df: pd.DataFrame) -> pd.DataFrame:
+def mask_company(text: str, company: str | None) -> str:
+    """Remove the employer's name, so the model can't simply memorize companies."""
+    if not isinstance(company, str) or not company.strip():   # None, NaN or blank
+        return text
+    names = {company.strip()}
+    first_word = company.split()[0]
+    if len(first_word) >= 4 and first_word.lower() not in _GENERIC_FIRST_WORDS:
+        names.add(first_word)                       # "Apple Inc." → also strip "Apple"
+    for name in sorted(names, key=len, reverse=True):
+        text = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", " ", text, flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def prepare_features(df: pd.DataFrame, mask_companies: bool = False) -> pd.DataFrame:
     """Add the model's input columns: one text column + categoricals without missing values."""
     df = df.copy()
     df[TEXT_COLUMN] = df["title"].map(clean_text) + " | " + df["description"].map(clean_text)
+    if mask_companies:
+        df[TEXT_COLUMN] = [mask_company(t, c) for t, c in zip(df[TEXT_COLUMN], df["company"])]
     for col in CATEGORICAL_COLUMNS:
         df[col] = df[col].fillna("unknown")
     return df
-
 
 def build_preprocessor(max_features: int = 5_000) -> ColumnTransformer:
     """Unfitted transformer: TF-IDF on the text + one-hot on the categoricals."""

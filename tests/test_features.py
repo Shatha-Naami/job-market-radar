@@ -1,8 +1,7 @@
 import pandas as pd
 import pytest
 
-from job_market_radar.features import build_preprocessor, clean_text, prepare_features
-
+from job_market_radar.features import build_preprocessor, clean_text, mask_company, prepare_features
 
 @pytest.mark.parametrize("raw, expected", [
     ("Data Scientist (m/w/d)", "Data Scientist"),
@@ -40,3 +39,17 @@ def test_vocabulary_is_learned_from_train_only_and_has_no_seniority_words():
     assert "senior" not in vocab and "junior" not in vocab     # no label leakage
     assert "rust" not in vocab                                 # test-only word, never learned
     assert pre.transform(test).shape[0] == 1                   # unseen words don't break transform
+
+
+@pytest.mark.parametrize("text, company, expected", [
+    ("Apple is where imaginations gather", "Apple Inc.", "is where imaginations gather"),
+    ("About Mirakl: Founded in 2012", "Mirakl", "About : Founded in 2012"),
+    ("Kroo Bank is charting the future", "Kroo Bank", "is charting the future"),
+    ("The team builds the platform", "The Woodmark Group", "The team builds the platform"),  # "The" is generic
+    ("Pineapple pricing models", "Apple", "Pineapple pricing models"),                         # whole words only
+    ("Some text", None, "Some text"),
+    ("Some text", "   ", "Some text"),
+    ("Some text", float("nan"), "Some text"),     # pandas stores a missing company as NaN
+])
+def test_mask_company(text, company, expected):
+    assert mask_company(text, company) == expected    

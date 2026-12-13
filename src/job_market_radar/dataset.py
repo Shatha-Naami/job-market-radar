@@ -4,8 +4,7 @@ Order matters: we split FIRST, then learn the band thresholds from the training 
 so nothing about the cv/test salaries leaks into how the labels are defined.
 """
 import pandas as pd
-from sklearn.model_selection import train_test_split
-
+from sklearn.model_selection import StratifiedGroupKFold
 from .clean import CLEAN_PATH
 from .config import PROJECT_ROOT
 from .seniority import seniority_from_title
@@ -34,19 +33,22 @@ def add_seniority(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def assign_split(df: pd.DataFrame, cv_size: float = 0.2, test_size: float = 0.2,
-                 seed: int = SEED) -> pd.DataFrame:
-    """60/20/20 train/cv/test, stratified by market and by whether a salary is available."""
+def assign_split(df: pd.DataFrame, seed: int = SEED) -> pd.DataFrame:
+    """60/20/20 train/cv/test where every company lands in exactly ONE split.
+
+    Grouping by company means cv/test measure performance on employers the model has never
+    seen (a random split let the model memorize companies: CV macro-F1 dropped by 0.06-0.08
+    when we evaluated on unseen companies). Folds are also stratified by market and by whether
+    a salary is available, so each split keeps the same mix.
+    """
     df = df.copy()
     strata = df["market"] + "_" + df["salary_annual"].notna().astype(str)
-    train_idx, rest_idx = train_test_split(
-        df.index, test_size=cv_size + test_size, stratify=strata, random_state=seed)
-    cv_idx, test_idx = train_test_split(
-        rest_idx, test_size=test_size / (cv_size + test_size),
-        stratify=strata.loc[rest_idx], random_state=seed)
+    groups = df["company"].fillna("unknown").str.strip().str.lower()
+    splitter = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=seed)
+    folds = [held_out for _, held_out in splitter.split(df, strata, groups)]
     df["split"] = "train"
-    df.loc[cv_idx, "split"] = "cv"
-    df.loc[test_idx, "split"] = "test"
+    df.iloc[folds[0], df.columns.get_loc("split")] = "test"      # 1 fold of 5 = 20%
+    df.iloc[folds[1], df.columns.get_loc("split")] = "cv"        # 1 fold of 5 = 20%
     return df
 
 
