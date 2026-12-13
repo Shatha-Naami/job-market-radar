@@ -6,13 +6,12 @@ Predicting the **seniority** and **salary band** of ML/AI job postings in the US
 
 Evaluated **once** on a held-out test set of **companies the model never saw** (company-grouped split).
 
-| Task | Test macro-F1 | Majority baseline | Far errors* |
-|---|---|---|---|
+| Task | Test macro-F1 | Majority baseline | Far errors\* |
+| --- | --- | --- | --- |
 | Seniority (junior / mid / senior), n = 1,082 | **0.571** | 0.23 | 2% |
 | Salary band within market (low / mid / high), n = 204 | **0.520** | 0.17 | 8.8% |
 
-\* *Far error = off by two levels (junior ↔ senior, low ↔ high).*
-Salary works for **GB (0.57)** and **EU (0.56)** but **not for the US (0.33, near chance)**: Adzuna estimates 94% of US salaries, leaving only ~180 real US examples.
+\* *Far error = off by two levels (junior ↔ senior, low ↔ high)*.Salary works for **GB (0.57)** and **EU (0.56)** but **not for the US (0.33, near chance)**: Adzuna estimates 94% of US salaries, leaving only \~180 real US examples.
 
 ## Key findings
 
@@ -23,10 +22,19 @@ Salary works for **GB (0.57)** and **EU (0.56)** but **not for the US (0.33, nea
 
 *Skill premiums are correlations on 1,021 real salaries (median salary vs market median, groups with ≥ 10 postings), not causal effects.*
 
+### Job families (unsupervised, K-means on titles)
+
+K-means (K=8) on TF-IDF job titles found interpretable families without labels (ML Engineer, Data Scientist, AI Engineer, MLOps, Computer Vision, Graduate, ...).
+
+- **ML Engineers out-earn Data Scientists at both levels**: +15 pts at mid, +23 pts at senior (salary vs. market median), so the premium is not just a seniority-mix effect.
+- **AI Engineer has the widest spread**: −17% at mid, +32% at senior.
+- **Seniority is the strongest driver**: senior medians are 20–50 pts above mid in every family.
+- Caveats: \~50 salaries per cell; 47% of titles fell into a generic "mixed" cluster; only \~19% of postings publish a salary (selection bias).
+
 ## Data pipeline
 
 | Stage | Postings |
-|---|---|
+| --- | --- |
 | Collected from the Adzuna API (US, GB, DE, NL, FR, AT; 8 queries) | 15,874 |
 | Core ML/AI roles (rule-based filter: precision 0.96, recall 0.92 on a 150-title hand-labeled gold set) | 7,222 |
 | Unique postings (hidden duplicates removed by content fingerprint) | 5,410 |
@@ -43,7 +51,7 @@ Salary works for **GB (0.57)** and **EU (0.56)** but **not for the US (0.33, nea
 
 ## Limitations
 
-- The Adzuna API truncates descriptions to ~500 characters, so many skills are never mentioned.
+- The Adzuna API truncates descriptions to \~500 characters, so many skills are never mentioned.
 - 97% of "mid" seniority labels are an assumption (titles without a seniority word).
 - Postings with a disclosed salary are not a random sample of the market (selection bias).
 - US salary data is too small for a reliable model.
@@ -81,3 +89,4 @@ uv run pytest
 - Collect weekly to grow the salary set, especially for the US.
 - Unsupervised analysis: job families with K-means, PCA visualization, similar-job search.
 - Experiment tracking with MLflow; serving and monitoring in Project 3.
+- Replace TF-IDF with sentence embeddings for similar-job search (matches meaning, not words).
