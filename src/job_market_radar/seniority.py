@@ -22,7 +22,8 @@ _LEVEL_PATTERNS = {
     "senior": [
         r"\bsenior\b", r"\bsr\b\.?", r"\blead\b", r"\bstaff\b", r"\bprincipal\b", r"\bhead of\b",
         r"\bdirector\b", r"\bmanager\b", r"\bvp\b", r"\bchief\b", r"\bdistinguished\b",
-        r"\bteam ?lead\w*", r"\bleiter\w*", _ROLE_LEVEL.format("iii|iv"),
+        r"\bteam ?lead\w*", r"\bleiter\w*", r"\bpartner\b", r"\bmanaging\b",
+        _ROLE_LEVEL.format("iii|iv"),
     ],
 }
 _LEVEL_RES = {level: re.compile("|".join(p), re.IGNORECASE) for level, p in _LEVEL_PATTERNS.items()}

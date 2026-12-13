@@ -16,6 +16,8 @@ from job_market_radar.seniority import remove_seniority_terms, seniority_from_ti
     ("Data Sciences Intern - January 2027 - Paris", "junior"),
     ("Stage Data Scientist H/F", "junior"),
     ("Graduate AI Engineer", "junior"),
+    ("Partner - Data Science & Marketing Effectiveness, London", "senior"),   # found in error analysis
+    ("frog -Managing Consultant - Data Science (Customer Data)", "senior"),    # found in error analysis
     ("Data Scientist (m/w/d)", None),                 # unmarked
     ("Senior AI Engineer", "senior"),
     ("(Senior) Data Scientist Customer Analytics (m/w/d)", None),   # mid OR senior
