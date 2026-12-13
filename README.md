@@ -1,32 +1,83 @@
 # AI Job Market Radar
 
-Predicting the **salary band** and **seniority level** of ML/AI job postings in the US and Europe, and finding which skills move salaries.
+Predicting the **seniority** and **salary band** of ML/AI job postings in the US and Europe from real, live data, and finding which skills are linked to higher pay.
 
-## 1. Project scope
+## Results at a glance
 
-**Question.** Given a job posting (title, description, location, company), can we predict (a) its salary band and (b) its seniority level, and which skills drive higher pay?
+Evaluated **once** on a held-out test set of **companies the model never saw** (company-grouped split).
 
-**Users.** Job seekers deciding which skills to learn, and anyone comparing the US vs EU ML job markets.
+| Task | Test macro-F1 | Majority baseline | Far errors* |
+|---|---|---|---|
+| Seniority (junior / mid / senior), n = 1,082 | **0.571** | 0.23 | 2% |
+| Salary band within market (low / mid / high), n = 204 | **0.520** | 0.17 | 8.8% |
 
-|  | Definition |
-| --- | --- |
-| **Inputs (x)** | Title (seniority words removed), description text, country/city, company, contract type & time, posting date |
-| **Target 1 (y₁)** | Salary band: multiclass, annual salary converted to USD; band thresholds set after EDA |
-| **Target 2 (y₂)** | Seniority: junior / mid / senior (lead and above merged into senior) |
-| **Data** | Adzuna public job search API: US, UK, DE, NL, FR; ML/AI role keywords; ≥ 5,000 unique postings |
-| **Main metric** | Macro-F1 (classes are imbalanced), plus per-class precision/recall and confusion matrix |
-| **Baseline** | Majority-class predictor; every model must clearly beat it |
+\* *Far error = off by two levels (junior ↔ senior, low ↔ high).*
+Salary works for **GB (0.57)** and **EU (0.56)** but **not for the US (0.33, near chance)**: Adzuna estimates 94% of US salaries, leaving only ~180 real US examples.
 
-**Known risks**
+## Key findings
 
-- Missing salaries, and salaries *estimated by Adzuna* (`salary_is_predicted = 1`): excluded from labels.
-- **Label leakage:** seniority labels come from titles, so seniority words are removed from the input features.
-- Duplicate postings across job boards; mixed currencies and pay periods (hourly / monthly / yearly).
+- **Research roles pay more:** postings mentioning research sit **+49% (EU)** and **+32% (GB)** above their market's median salary.
+- **"Hot" GenAI skills are not linked to higher pay:** RAG postings sit **−23% (EU)** and **−18% (GB)** below the median, LLM/GenAI is mixed (+7% EU, −14% GB).
+- **Europe hires far more juniors:** 13% of EU postings are junior (internships, *alternance*, *Werkstudent*) vs 5.5% in GB and 2% in the US.
+- **Evaluation on unseen companies matters:** a random split overestimated macro-F1 by 0.06–0.08, because the model memorized company boilerplate text.
 
-**Ethics.** Public job-posting data only, no personal data, API terms respected.
+*Skill premiums are correlations on 1,021 real salaries (median salary vs market median, groups with ≥ 10 postings), not causal effects.*
 
-## Findings (API exploration)
-- Descriptions are truncated to ~500 characters → we use title + snippet (documented limitation).
-- Many salaries are **estimated by Adzuna** (`salary_is_predicted = 1`, decimal values, min == max) → excluded from labels.
-- Real salary share (first 50 "machine learning engineer" results): US 6%, GB 26%, DE 12%, NL 18%, FR 32% → strong **selection bias**.
-- Decision: seniority = primary task (all postings); salary band = secondary task (real salaries only, mainly US/UK); add Austria (salary disclosure required by law).
+## Data pipeline
+
+| Stage | Postings |
+|---|---|
+| Collected from the Adzuna API (US, GB, DE, NL, FR, AT; 8 queries) | 15,874 |
+| Core ML/AI roles (rule-based filter: precision 0.96, recall 0.92 on a 150-title hand-labeled gold set) | 7,222 |
+| Unique postings (hidden duplicates removed by content fingerprint) | 5,410 |
+| With a real salary (Adzuna estimates excluded) | 1,108 |
+| Usable annual salary (monthly figures annualized; day rates and parsing errors dropped) | 1,021 |
+
+## Method
+
+- **Collector:** resumable, idempotent (Adzuna id as primary key + page log), daily API budget as a guardrail, retry with exponential backoff.
+- **Labels:** seniority from title keywords (weak labels, 3 languages); salary bands = terciles **within each market** (US, GB, EU) to avoid country confounding, thresholds learned on train only.
+- **Leakage controls:** seniority words removed from title and description for the seniority task; company-grouped train/cv/test split; Adzuna-estimated salaries excluded; duplicates removed before splitting.
+- **Features:** TF-IDF (1–2 grams) on cleaned title + description, one-hot country and contract fields; for salary also seniority words and location.
+- **Models:** logistic regression (α = 0.3, class-balanced). It tied with random forest, HistGradientBoosting and XGBoost on seniority and beat them on salary in company-grouped 5-fold CV, while being 14× faster and interpretable.
+
+## Limitations
+
+- The Adzuna API truncates descriptions to ~500 characters, so many skills are never mentioned.
+- 97% of "mid" seniority labels are an assumption (titles without a seniority word).
+- Postings with a disclosed salary are not a random sample of the market (selection bias).
+- US salary data is too small for a reliable model.
+
+## Project structure
+
+```
+src/job_market_radar/
+  collect.py     # Adzuna → SQLite (resumable)
+  relevance.py   # core ML/AI role filter
+  clean.py       # dedupe + salary annualization
+  seniority.py   # weak seniority labels + leakage-safe title cleaning
+  dataset.py     # markets, company-grouped split, salary bands
+  features.py    # TF-IDF + one-hot preprocessing
+  train.py       # final models + test evaluation → reports/test_metrics.json
+tests/           # 82 unit tests (pytest)
+labels/          # hand-labeled relevance gold set
+notebooks/       # exploration, experiments, findings
+```
+
+## How to run
+
+```bash
+uv sync
+cp .env.example .env              # add your Adzuna API keys
+uv run python -m job_market_radar.collect
+uv run python -m job_market_radar.clean
+uv run python -m job_market_radar.dataset
+uv run python -m job_market_radar.train
+uv run pytest
+```
+
+## Next steps
+
+- Collect weekly to grow the salary set, especially for the US.
+- Unsupervised analysis: job families with K-means, PCA visualization, similar-job search.
+- Experiment tracking with MLflow; serving and monitoring in Project 3.

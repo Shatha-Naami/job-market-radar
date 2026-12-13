@@ -33,11 +33,11 @@ _GENERIC_FIRST_WORDS = {
 TEXT_COLUMN = "text"
 CATEGORICAL_COLUMNS = ["country", "contract_type", "contract_time"]
 
-
-def clean_text(text: str | None) -> str:
-    """Remove gender markers and seniority words, then collapse whitespace."""
+def clean_text(text: str | None, keep_seniority_words: bool = False) -> str:
+    """Remove gender markers (and, by default, seniority words), then collapse whitespace."""
     text = _GENDER_TAG_RE.sub(" ", text or "")
-    text = remove_seniority_terms(text)
+    if not keep_seniority_words:
+        text = remove_seniority_terms(text)
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -54,19 +54,31 @@ def mask_company(text: str, company: str | None) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def prepare_features(df: pd.DataFrame, mask_companies: bool = False) -> pd.DataFrame:
-    """Add the model's input columns: one text column + categoricals without missing values."""
+def prepare_features(df: pd.DataFrame, mask_companies: bool = False,
+                     keep_seniority_words: bool = False, add_location: bool = False) -> pd.DataFrame:
+    """Add the model's input columns: one text column + categoricals without missing values.
+
+    keep_seniority_words: only for the SALARY task. Seniority labels come from the title, so for
+    the seniority task these words are leakage; for salary they are a legitimate signal.
+    add_location: append the location text (city / region), which matters a lot for pay.
+    """
     df = df.copy()
-    df[TEXT_COLUMN] = df["title"].map(clean_text) + " | " + df["description"].map(clean_text)
+    clean = lambda t: clean_text(t, keep_seniority_words=keep_seniority_words)
+    df[TEXT_COLUMN] = df["title"].map(clean) + " | " + df["description"].map(clean)
+    if add_location:
+        df[TEXT_COLUMN] = df[TEXT_COLUMN] + " | " + df["location"].fillna("")
     if mask_companies:
         df[TEXT_COLUMN] = [mask_company(t, c) for t, c in zip(df[TEXT_COLUMN], df["company"])]
     for col in CATEGORICAL_COLUMNS:
         df[col] = df[col].fillna("unknown")
     return df
 
-def build_preprocessor(max_features: int = 5_000) -> ColumnTransformer:
-    """Unfitted transformer: TF-IDF on the text + one-hot on the categoricals."""
-    return ColumnTransformer([
+def build_preprocessor(max_features: int = 5_000, dense: bool = False) -> ColumnTransformer:
+    """Unfitted transformer: TF-IDF on the text + one-hot on the categoricals.
+    dense=True returns a normal (non-sparse) matrix, needed by models such as
+    HistGradientBoostingClassifier that don't accept sparse input.
+    """
+    return ColumnTransformer(sparse_threshold=0 if dense else 0.3, transformers=[
         ("text", TfidfVectorizer(
             ngram_range=(1, 2),      # single words and pairs: "machine learning", "computer vision"
             min_df=3,                # a term must appear in at least 3 postings

@@ -52,4 +52,9 @@ def test_vocabulary_is_learned_from_train_only_and_has_no_seniority_words():
     ("Some text", float("nan"), "Some text"),     # pandas stores a missing company as NaN
 ])
 def test_mask_company(text, company, expected):
-    assert mask_company(text, company) == expected    
+    assert mask_company(text, company) == expected
+
+
+def test_seniority_words_can_be_kept_for_the_salary_task():
+    assert clean_text("Senior ML Engineer (m/w/d)", keep_seniority_words=True) == "Senior ML Engineer"
+    assert clean_text("Senior ML Engineer (m/w/d)") == "ML Engineer"     # default: removed        
