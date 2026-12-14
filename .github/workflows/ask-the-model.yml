@@ -1,0 +1,39 @@
+name: Ask the model
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  answer:
+    if: contains(github.event.issue.labels.*.name, 'ask-the-model')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - run: uv sync --locked
+
+      - name: Download the models from the v1.0 release
+        run: gh release download v1.0 --pattern "*.joblib" --dir models
+
+      - name: Run the model on the issue
+        run: uv run python -m job_market_radar.issue_bot
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}    # untrusted text: passed as data, never as code
+
+      - name: Reply and close
+        run: |
+          gh issue comment "$NUMBER" --body-file reply.md
+          gh issue close "$NUMBER" --reason completed

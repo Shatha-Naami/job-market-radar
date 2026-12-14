@@ -1,0 +1,42 @@
+name: Ask my model
+description: Paste a job ad, and my model guesses its seniority and salary band.
+title: "Ask the model: "
+labels: ["ask-the-model"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Paste a machine learning or AI job ad. A bot runs my model on it and replies here in about a minute.
+  - type: input
+    id: title
+    attributes:
+      label: Job title
+      placeholder: Machine Learning Engineer
+    validations:
+      required: true
+  - type: dropdown
+    id: country
+    attributes:
+      label: Country
+      description: The model only knows these six markets.
+      options:
+        - us (United States)
+        - gb (United Kingdom)
+        - de (Germany)
+        - fr (France)
+        - nl (Netherlands)
+        - at (Austria)
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: City
+      placeholder: London
+  - type: textarea
+    id: description
+    attributes:
+      label: Job description
+      description: Remove the salary if the ad shows one, so the model can't peek.
+    validations:
+      required: true
