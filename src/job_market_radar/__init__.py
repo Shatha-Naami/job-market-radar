@@ -1,2 +1,1 @@
-def main() -> None:
-    print("Hello from job-market-radar!")
+"""AI Job Market Radar: seniority and salary-band models for ML/AI job postings."""

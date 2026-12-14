@@ -13,3 +13,5 @@ data/
 models/
 mlflow.db
 mlruns/
+.DS_Store
+.ipynb_checkpoints/
