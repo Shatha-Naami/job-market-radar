@@ -1,6 +1,6 @@
 # AI Job Market Radar
 
-Predicting the **seniority** and **salary band** of ML/AI job postings in the US and Europe from real, live data, and finding which roles and skills are linked to higher pay.
+![tests](https://github.com/Shatha-Naami/job-market-radar/actions/workflows/tests.yml/badge.svg)Predicting the **seniority** and **salary band** of ML/AI job postings in the US and Europe from real, live data, and finding which roles and skills are linked to higher pay. v
 
 ## Results at a glance
 
@@ -13,7 +13,7 @@ Evaluated **once** on a held-out test set of **companies the model never saw** (
 
 \* *Far error = off by two levels (junior ↔ senior, low ↔ high).*
 
-Salary works for **GB (0.57)** and **EU (0.56)** but **not for the US (0.33, near chance)**: Adzuna estimates 94% of US salaries, leaving only ~180 real US examples.
+Salary works for **GB (0.57)** and **EU (0.56)** but **not for the US (0.33, near chance)**: Adzuna estimates 94% of US salaries, leaving only \~180 real US examples.
 
 ## Key findings
 
@@ -37,16 +37,15 @@ K-means (K = 8) on TF-IDF job titles, with seniority words removed, found interp
 | Computer Vision | −8.2% | +15.7% |
 | MLOps | −5.0% | +14.4% |
 
-Seniority is the strongest driver: senior medians are 20–50 points above mid in every family. Caveats: ~50 salaries per cell; 47% of titles fell into the generic cluster.
+Seniority is the strongest driver: senior medians are 20–50 points above mid in every family. Caveats: \~50 salaries per cell; 47% of titles fell into the generic cluster.
 
 ## Experiment tracking
 
 Every experiment is logged to **MLflow** (parameters, per-fold scores, models and the git commit), so each number in this README can be traced back to a run.
 
-![Regularization sweep in MLflow](reports/figures/mlflow_lambda_sweep.png)
+![Regularization sweep in MLflow](reports/figures/mlflow_lambda_sweep.png)\- **Regularization sweep** (company-grouped 5-fold CV): performance plateaus for α between 0.01 and 0.3 and drops from α = 1 (underfitting). The salary task, with 4× less data, prefers stronger regularization.
 
-- **Regularization sweep** (company-grouped 5-fold CV): performance plateaus for α between 0.01 and 0.3 and drops from α = 1 (underfitting). The salary task, with 4× less data, prefers stronger regularization.
-- **Neural network check:** small MLPs (1–2 hidden layers, ReLU, early stopping) scored 0.534–0.543 on seniority and 0.454–0.505 on salary, below logistic regression, with up to 2× higher fold-to-fold variance: too little data for ~320k weights.
+- **Neural network check:** small MLPs (1–2 hidden layers, ReLU, early stopping) scored 0.534–0.543 on seniority and 0.454–0.505 on salary, below logistic regression, with up to 2× higher fold-to-fold variance: too little data for \~320k weights.
 
 ## Data pipeline
 
@@ -68,7 +67,7 @@ Every experiment is logged to **MLflow** (parameters, per-fold scores, models an
 
 ## Limitations
 
-- The Adzuna API truncates descriptions to ~500 characters, so many skills are never mentioned.
+- The Adzuna API truncates descriptions to \~500 characters, so many skills are never mentioned.
 - 97% of "mid" seniority labels are an assumption (titles without a seniority word).
 - Postings with a disclosed salary are not a random sample of the market (selection bias).
 - US salary data is too small for a reliable model.
@@ -118,4 +117,4 @@ uv run mlflow ui --backend-store-uri sqlite:///mlflow.db   # browse runs at http
 
 ## Acknowledgments
 
-Job data from the [Adzuna API](https://developer.adzuna.com/). Built while completing Andrew Ng's Machine Learning Specialization (DeepLearning.AI / Stanford, Coursera).
+Job data from the [Adzuna API](https://developer.adzuna.com/). Built while completing Andrew Ng's Machine Learning Specialization (DeepLearning.AI / Stanford, Coursera
