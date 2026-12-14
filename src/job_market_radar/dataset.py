@@ -4,12 +4,15 @@ Order matters: we split FIRST, then learn the band thresholds from the training 
 so nothing about the cv/test salaries leaks into how the labels are defined.
 """
 import pandas as pd
+import json
 from sklearn.model_selection import StratifiedGroupKFold
 from .clean import CLEAN_PATH
 from .config import PROJECT_ROOT
 from .seniority import seniority_from_title
 
 DATASET_PATH = PROJECT_ROOT / "data" / "dataset.parquet"
+# Small, shareable copy of the band thresholds, so predict.py works without the (private) data
+THRESHOLDS_PATH = PROJECT_ROOT / "reports" / "band_thresholds.json"
 
 # Each market has a single currency, so salaries inside a market are directly comparable.
 MARKET_BY_COUNTRY = {"us": "US", "gb": "GB", "at": "EU", "de": "EU", "fr": "EU", "nl": "EU"}
@@ -82,6 +85,8 @@ def main() -> None:
     clean = pd.read_parquet(CLEAN_PATH)
     df, thresholds = build_dataset(clean)
     df.to_parquet(DATASET_PATH, index=False)
+    THRESHOLDS_PATH.parent.mkdir(exist_ok=True)
+    THRESHOLDS_PATH.write_text(json.dumps(thresholds, indent=2))
 
     print("Band thresholds (learned on train, local currency):")
     for market, (q1, q2) in thresholds.items():
