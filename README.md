@@ -87,7 +87,7 @@ src/job_market_radar/
   experiments.py  # regularization sweep, logged to MLflow
   neural_net.py   # MLP vs logistic regression, logged to MLflow
   tracking.py     # MLflow setup
-tests/            # 84 unit tests (pytest)
+tests/            # 88 unit tests (pytest)
 labels/           # hand-labeled relevance gold set
 notebooks/        # exploration, experiments, findings (01 → 11)
 reports/          # test metrics and figures
@@ -108,6 +108,36 @@ uv run pytest
 
 uv run mlflow ui --backend-store-uri sqlite:///mlflow.db   # browse runs at http://127.0.0.1:5000
 ```
+
+## Use the model on a new job posting
+
+The trained models are attached to the [v1.0 release](https://github.com/Shatha-Naami/job-market-radar/releases/tag/v1.0), so you don't need the data or an API key.
+
+```bash
+uv sync
+mkdir -p models
+# download seniority_logreg.joblib and salary_logreg.joblib from the release into models/
+# save the job description as plain text in job.txt
+uv run python -m job_market_radar.predict \
+    --title "Machine Learning Engineer" --country gb --location "London" \
+    --description-file job.txt
+```
+
+Example output:
+
+```
+seniority → senior  {'junior': 0.05, 'mid': 0.38, 'senior': 0.57}
+salary    → high    {'high': 0.61, 'low': 0.12, 'mid': 0.27}
+GB: low ≤ 75,667 < mid ≤ 110,000 < high (local currency, per year)
+```
+
+**Before you trust the output:**
+
+- Only `us`, `gb`, `de`, `fr`, `nl` and `at` are supported; other countries are refused.
+- Descriptions are cut to their first 500 characters, the length the models were trained on.
+- The seniority model ignores seniority words in the title on purpose (they were the labels), so it guesses from the description.
+- Test macro-F1 is 0.57 (seniority) and 0.52 (salary band), and US salary predictions are near chance: treat the output as a hint.
+- `.joblib` files are pickles: only load models from a source you trust. They need the scikit-learn version pinned in `uv.lock`.
 
 ## Next steps
 

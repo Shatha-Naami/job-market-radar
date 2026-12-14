@@ -14,4 +14,4 @@ models/
 mlflow.db
 mlruns/
 .DS_Store
-.ipynb_checkpoints/
+.ipynb_checkpoints/job.txt
