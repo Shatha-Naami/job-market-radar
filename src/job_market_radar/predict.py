@@ -52,7 +52,7 @@ def predict_posting(posting: pd.DataFrame, models: dict) -> dict:
         X = prepare_features(posting, **spec["features"])        # same cleaning as in training
         model = models[task]
         proba = model.predict_proba(X)[0]
-        probs = dict(zip(model.classes_, proba.round(2)))
+        probs = {cls: round(float(p), 2) for cls, p in zip(model.classes_, proba)}
         result[task] = {"prediction": max(probs, key=probs.get), "probabilities": probs}
     return result
 
