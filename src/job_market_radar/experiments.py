@@ -18,15 +18,17 @@ ALPHAS = [0.01, 0.03, 0.1, 0.3, 1.0, 3.0]
 N_SPLITS = 5
 SEED = 42
 
+def grouped_cv_scores(data: pd.DataFrame, target: str, make_estimator, n_splits: int = N_SPLITS) -> np.ndarray:
+    """Macro-F1 per fold, where each company appears in exactly one validation fold.
 
-def grouped_cv_scores(data: pd.DataFrame, target: str, alpha: float, n_splits: int = N_SPLITS) -> np.ndarray:
-    """Macro-F1 per fold, where each company appears in exactly one validation fold."""
+    make_estimator: a function that returns a NEW unfitted model, so every fold starts from scratch.
+    """
     groups = data["company"].fillna("unknown").str.strip().str.lower()
     folds = StratifiedGroupKFold(n_splits=n_splits, shuffle=True, random_state=SEED)
     scores = []
     for train_idx, val_idx in folds.split(data, data[target], groups):
         fit, val = data.iloc[train_idx], data.iloc[val_idx]
-        model = make_model(alpha).fit(fit, fit[target])
+        model = make_estimator().fit(fit, fit[target])
         scores.append(f1_score(val[target], model.predict(val), average="macro"))
     return np.array(scores)
 
@@ -41,7 +43,7 @@ def run_sweep(raw: pd.DataFrame, alphas=ALPHAS, n_splits: int = N_SPLITS) -> pd.
                                "cv": "StratifiedGroupKFold by company", **spec["features"]})
             for alpha in alphas:
                 with mlflow.start_run(run_name=f"{task}-alpha={alpha}", nested=True):
-                    scores = grouped_cv_scores(data, spec["target"], alpha, n_splits)
+                    scores = grouped_cv_scores(data, spec["target"], lambda: make_model(alpha), n_splits)
                     mlflow.log_params({"task": task, "model": "logreg", "alpha": alpha})
                     for fold, score in enumerate(scores):
                         mlflow.log_metric("fold_macro_f1", score, step=fold)

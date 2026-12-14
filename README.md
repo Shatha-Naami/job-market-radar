@@ -48,7 +48,9 @@ K-means (K=8) on TF-IDF job titles found interpretable families without labels (
 - **Leakage controls:** seniority words removed from title and description for the seniority task; company-grouped train/cv/test split; Adzuna-estimated salaries excluded; duplicates removed before splitting.
 - **Features:** TF-IDF (1–2 grams) on cleaned title + description, one-hot country and contract fields; for salary also seniority words and location.
 - **Models:** logistic regression (α = 0.3, class-balanced). It tied with random forest, HistGradientBoosting and XGBoost on seniority and beat them on salary in company-grouped 5-fold CV, while being 14× faster and interpretable.
-
+- **Neural network check:** small MLPs (1–2 hidden layers, ReLU, early stopping) on the same grouped folds
+  scored 0.534–0.543 (seniority) and 0.454–0.505 (salary), below logistic regression, with up to 2× higher
+  fold-to-fold variance: too little data for ~320k weights.
 ## Limitations
 
 - The Adzuna API truncates descriptions to \~500 characters, so many skills are never mentioned.
